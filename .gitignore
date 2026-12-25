@@ -1,0 +1,27 @@
+# Local secrets & private bridge copies (see *.example.gs templates)
+firebase-app/bridge/BackgroundSync.gs
+firebase-app/bridge/SecondarySync.gs
+client_secret*.json
+*.jks
+*.keystore
+.env
+.env.*
+
+# Android build artifacts & local SDK path
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.apk
+
+# Firebase cache & logs
+firebase-app/.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*.log
+
+# Node & OS clutter
+node_modules/
+.DS_Store
+Thumbs.db

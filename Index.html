@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Work &amp; Study Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .glass {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #ffffff;
+      box-shadow: 0 6px 18px -4px rgba(99, 102, 241, 0.55);
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.7s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-900/85 glass">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-indigo-500/30">
+          W
+        </div>
+        <div>
+          <h1 class="text-lg font-bold leading-tight">Work &amp; Study Tracker</h1>
+          <p id="header-sub" class="text-xs text-slate-500 dark:text-slate-400">
+            Cornell QR Notes • Spaced Repetition • Google Sync
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="semester-pill" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/30">
+          Semester ends in: — days
+        </span>
+        <button id="sync-btn" onclick="triggerManualSync()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-1.5 transition">
+          <svg id="sync-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Sync Now</span>
+        </button>
+        <button onclick="toggleTheme()" title="Toggle theme" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition text-sm">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex gap-2 overflow-x-auto">
+      <button data-tab="focus" onclick="switchTab('focus')" class="tab-btn active px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+        Today's Focus
+      </button>
+      <button data-tab="study" onclick="switchTab('study')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+        Study Tracker
+      </button>
+      <button data-tab="work" onclick="switchTab('work')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+        Work Tracker
+      </button>
+      <button data-tab="settings" onclick="switchTab('settings')" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+        Settings &amp; Automation
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Loading Banner -->
+    <div id="loading-view" class="py-16 text-center space-y-3">
+      <div class="w-10 h-10 mx-auto rounded-full border-4 border-indigo-500/25 border-t-indigo-500 animate-spin-fast"></div>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Loading your dashboard...</p>
+    </div>
+
+    <!-- Setup Warning Banner -->
+    <div id="setup-alert" class="hidden rounded-2xl border border-amber-300/80 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-sm text-amber-800 dark:text-amber-200">
+        <strong class="font-bold">Setup incomplete:</strong>
+        <span id="setup-alert-msg">Go to Settings and add your root Google Drive folder ID.</span>
+      </div>
+      <button onclick="switchTab('settings')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold">
+        Open Settings
+      </button>
+    </div>
+
+    <!-- TAB 1: FOCUS / DASHBOARD -->
+    <section id="tab-focus" class="hidden space-y-5">
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <p class="text-xs text-slate-500 dark:text-slate-400">Due Revisions Today</p>
+          <p id="kpi-due" class="text-3xl font-bold text-rose-500 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-1">Ready for review</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <p class="text-xs text-slate-500 dark:text-slate-400">Total Tracked Notes</p>
+          <p id="kpi-active" class="text-3xl font-bold text-indigo-500 mt-1">0</p>
+          <p id="kpi-mastered-sub" class="text-[11px] text-slate-400 mt-1">Mastered: 0</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <p class="text-xs text-slate-500 dark:text-slate-400">Reviewed Today</p>
+          <p id="kpi-reviewed" class="text-3xl font-bold text-emerald-500 mt-1">0</p>
+          <p id="kpi-total-reviews" class="text-[11px] text-slate-400 mt-1">All-time reviews: 0</p>
+        </div>
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+          <p class="text-xs text-slate-500 dark:text-slate-400">Pending Work Tasks</p>
+          <p id="kpi-work" class="text-3xl font-bold text-amber-500 mt-1">0</p>
+          <p class="text-[11px] text-slate-400 mt-1">Work Tracker items</p>
+        </div>
+      </div>
+
+      <!-- Due Revisions + Quick Work Panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">Due Revision Queue</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Rate difficulty after reviewing — the next date auto-schedules in Tasks &amp; Calendar.</p>
+            </div>
+            <button onclick="switchTab('study')" class="text-xs font-semibold text-indigo-500 hover:underline">View all →</button>
+          </div>
+          <div id="due-list" class="space-y-3"></div>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold">Quick Work Tasks</h2>
+            <button onclick="switchTab('work')" class="text-xs font-semibold text-indigo-500 hover:underline">View all →</button>
+          </div>
+          <form onsubmit="handleQuickWorkSubmit(event)" class="flex gap-2">
+            <input id="quick-work-input" type="text" placeholder="Add a quick task..." class="flex-1 px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">+</button>
+          </form>
+          <div id="quick-work-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- 14-day Load Balancing Bar -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Next 14 Days — Revision Load Balance</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Revisions automatically spread to lighter days when a day hits your daily cap.</p>
+          </div>
+          <span id="last-sync-badge" class="text-[11px] text-slate-500 dark:text-slate-400">Last sync: —</span>
+        </div>
+        <div id="load-chart" class="grid gap-2 pt-2 items-end" style="grid-template-columns: repeat(auto-fit, minmax(38px, 1fr));"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: STUDY TRACKER -->
+    <section id="tab-study" class="hidden space-y-4">
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap gap-3 items-center justify-between shadow-sm">
+        <div class="flex flex-wrap gap-2 flex-1 min-w-[220px]">
+          <input id="study-search" oninput="renderStudyList()" type="text" placeholder="Search topic, subject, or page..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="study-subject-filter" onchange="renderStudyList()" class="px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <option value="">All Subjects</option>
+          </select>
+          <select id="study-status-filter" onchange="renderStudyList()" class="px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <option value="">All Statuses</option>
+            <option value="Due">Due</option>
+            <option value="Active">Active</option>
+            <option value="Mastered">Mastered</option>
+            <option value="Paused">Paused</option>
+            <option value="Missing">Missing File</option>
+          </select>
+        </div>
+        <div id="study-count-pill" class="text-xs font-semibold text-slate-500 dark:text-slate-400">0 topics</div>
+      </div>
+
+      <div id="study-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: WORK TRACKER -->
+    <section id="tab-work" class="hidden space-y-4">
+      <form onsubmit="handleWorkSubmit(event)" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-5">
+          <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Task Title</label>
+          <input id="work-title" required type="text" placeholder="e.g., Submit assignment / Organize Ch. 3 notes" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Category</label>
+          <select id="work-category" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <option value="Study">Study</option>
+            <option value="Project">Project</option>
+            <option value="Exam">Exam</option>
+            <option value="Personal">Personal</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Priority</label>
+          <select id="work-priority" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <option value="High">High</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Due Date</label>
+          <input id="work-due" type="date" class="w-full px-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="sm:col-span-1">
+          <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">Add</button>
+        </div>
+      </form>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold">All Work Tasks</h2>
+          <div class="flex gap-1.5">
+            <button onclick="setWorkFilter('Pending')" data-wf="Pending" class="wf-btn px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Pending</button>
+            <button onclick="setWorkFilter('Completed')" data-wf="Completed" class="wf-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800">Completed</button>
+            <button onclick="setWorkFilter('All')" data-wf="All" class="wf-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800">All</button>
+          </div>
+        </div>
+        <div id="work-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS & AUTOMATION -->
+    <section id="tab-settings" class="hidden space-y-5">
+      <!-- Health Status -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold">System Health &amp; Automation</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="runInitFromUi()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-white">Initialize DB/Cal</button>
+            <button onclick="runDryTest()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white">Dry Run Test</button>
+            <button onclick="installTriggerFromUi()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Enable Auto Trigger</button>
+          </div>
+        </div>
+        <div id="health-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
+        <pre id="dry-run-output" class="hidden mt-3 p-3 rounded-xl bg-slate-950 text-emerald-300 text-xs overflow-x-auto max-h-60 border border-slate-800"></pre>
+      </div>
+
+      <!-- Settings Form -->
+      <form onsubmit="handleSaveSettings(event)" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+        <h2 class="text-base font-bold">Automation Settings</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">ROOT_FOLDER_ID (Paste your root Google Drive folder URL or ID)</label>
+            <input name="ROOT_FOLDER_ID" type="text" placeholder="e.g., https://drive.google.com/drive/folders/1AbCdEf..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">ORGANIZED_FOLDER_NAMES (comma-separated, case-insensitive)</label>
+            <input name="ORGANIZED_FOLDER_NAMES" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Semester End Date</label>
+            <input name="SEMESTER_END_DATE" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Spaced Repetition Intervals (days)</label>
+            <input name="INTERVALS_DAYS" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Max Revisions Per Day (Load Balance)</label>
+            <input name="DAILY_MAX_REVISIONS" type="number" min="1" max="30" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Auto-Sync Interval</label>
+            <select name="SYNC_INTERVAL_MINUTES" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="5">Every 5 minutes</option>
+              <option value="10">Every 10 minutes</option>
+              <option value="15">Every 15 minutes</option>
+              <option value="30">Every 30 minutes</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Calendar Event Start Hour (0–23)</label>
+            <input name="DEFAULT_STUDY_HOUR" type="number" min="0" max="23" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-500 dark:text-slate-400">Event Duration (min) / Reminder (min)</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input name="EVENT_DURATION_MINUTES" type="number" min="10" max="240" placeholder="30" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+              <input name="REMINDER_MINUTES" type="number" min="0" max="1440" placeholder="10" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 text-xs">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer">
+            <input name="SYNC_GOOGLE_TASKS" type="checkbox" class="rounded accent-indigo-500" />
+            <span>Sync Google Tasks</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer">
+            <input name="SYNC_CALENDAR_EVENTS" type="checkbox" class="rounded accent-indigo-500" />
+            <span>Calendar Timed Events</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 cursor-pointer">
+            <input name="SCAN_NESTED_SUBFOLDERS" type="checkbox" class="rounded accent-indigo-500" />
+            <span>Scan Nested Subfolders</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 cursor-pointer">
+            <input name="DRY_RUN" type="checkbox" class="rounded accent-amber-500" />
+            <span>DRY_RUN Mode</span>
+          </label>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-sm">
+            Save Settings
+          </button>
+        </div>
+      </form>
+
+      <!-- Recent Sync Logs -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-3">
+        <h2 class="text-base font-bold">Recent Sync Logs</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
+              <tr>
+                <th class="py-2 pr-3">Time</th>
+                <th class="py-2 pr-3">Mode</th>
+                <th class="py-2 pr-3">Status</th>
+                <th class="py-2 pr-3">New</th>
+                <th class="py-2 pr-3">Completed Tasks</th>
+                <th class="py-2">Details</th>
+              </tr>
+            </thead>
+            <tbody id="sync-logs-body" class="divide-y divide-slate-200/70 dark:divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Edit Topic Modal -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 glass flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Edit / Reschedule Topic</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-200 text-xl leading-none">&times;</button>
+      </div>
+      <form onsubmit="handleEditTopicSave(event)" class="space-y-3 text-sm">
+        <input id="edit-fileId" type="hidden" />
+        <div>
+          <p id="edit-title-label" class="font-semibold text-indigo-400 text-sm"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Subject</label>
+            <input id="edit-subject" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Cornell Page Tag</label>
+            <input id="edit-pageTag" type="text" placeholder="P12" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Next Revision Date</label>
+            <input id="edit-nextDueDate" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Status</label>
+            <select id="edit-status" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+              <option value="Active">Active</option>
+              <option value="Paused">Paused</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Personal Note / Key Reminder</label>
+          <textarea id="edit-notes" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></textarea>
+        </div>
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="handleDeleteTopic()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-500 hover:bg-rose-500/10">Remove from Tracker</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeEditModal()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-200 dark:bg-slate-800">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-2xl border border-slate-700 dark:border-slate-200"></div>
+
+  <script>
+    let STATE = null;
+    let ACTIVE_TAB = 'focus';
+    let WORK_FILTER = 'Pending';
+    let COUNTDOWN_TIMER = null;
+
+    // Theme init
+    (function () {
+      const saved = localStorage.getItem('wt_theme') || 'dark';
+      document.documentElement.classList.toggle('dark', saved === 'dark');
+      const icon = document.getElementById('theme-icon');
+      if (icon) icon.textContent = saved === 'dark' ? '☀️' : '🌙';
+    })();
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('wt_theme', isDark ? 'dark' : 'light');
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function escapeHtml(str) {
+      return String(str === undefined || str === null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, isError) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className =
+        'fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl border ' +
+        (isError
+          ? 'bg-rose-600 text-white border-rose-400'
+          : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-700 dark:border-slate-200');
+      setTimeout(() => {
+        el.classList.add('hidden');
+      }, 3600);
+    }
+
+    function switchTab(tab) {
+      ACTIVE_TAB = tab;
+      ['focus', 'study', 'work', 'settings'].forEach((t) => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+      });
+    }
+
+    function loadDashboard() {
+      google.script.run
+        .withSuccessHandler((data) => {
+          STATE = data;
+          document.getElementById('loading-view').classList.add('hidden');
+          renderAll();
+          switchTab(ACTIVE_TAB);
+          startLiveCountdowns();
+        })
+        .withFailureHandler((err) => {
+          document.getElementById('loading-view').innerHTML =
+            '<p class="text-rose-500 text-sm font-semibold">Failed to load data: ' + escapeHtml(err.message || err) + '</p>';
+        })
+        .getDashboardData();
+    }
+
+    function renderAll() {
+      if (!STATE) return;
+      document.getElementById('semester-pill').textContent =
+        'Semester ends in: ' + STATE.daysToSemesterEnd + 'd (' + STATE.semesterEndDate + ')';
+
+      const alertEl = document.getElementById('setup-alert');
+      if (!STATE.health.rootFolderConfigured) {
+        alertEl.classList.remove('hidden');
+        document.getElementById('setup-alert-msg').textContent =
+          'Go to Settings, add your root Google Drive folder ID (ROOT_FOLDER_ID), and enable the Auto Trigger.';
+      } else if (!STATE.health.triggerInstalled) {
+        alertEl.classList.remove('hidden');
+        document.getElementById('setup-alert-msg').textContent =
+          'Auto Trigger is not enabled yet. Click "Enable Auto Trigger" in the Settings tab.';
+      } else {
+        alertEl.classList.add('hidden');
+      }
+
+      // KPIs
+      document.getElementById('kpi-due').textContent = STATE.stats.dueCount;
+      document.getElementById('kpi-active').textContent = STATE.stats.activeCount;
+      document.getElementById('kpi-mastered-sub').textContent = 'Mastered: ' + STATE.stats.masteredCount;
+      document.getElementById('kpi-reviewed').textContent = STATE.stats.reviewedToday;
+      document.getElementById('kpi-total-reviews').textContent = 'All-time reviews: ' + STATE.stats.totalReviewsAllTime;
+      document.getElementById('kpi-work').textContent = STATE.stats.pendingWorkTasks;
+
+      document.getElementById('last-sync-badge').textContent = STATE.health.lastSyncIso
+        ? 'Last sync: ' + new Date(STATE.health.lastSyncIso).toLocaleString('en-US')
+        : 'Not synced yet';
+
+      renderDueList();
+      renderQuickWorkList();
+      renderLoadChart();
+      populateSubjectFilter();
+      renderStudyList();
+      renderWorkList();
+      renderSettings();
+      renderHealth();
+      renderSyncLogs();
+    }
+
+    function formatCountdown(dueDateKey) {
+      const hour = (STATE && STATE.defaultStudyHour !== undefined) ? STATE.defaultStudyHour : 20;
+      const min = (STATE && STATE.defaultStudyMinute !== undefined) ? STATE.defaultStudyMinute : 0;
+      const parts = String(dueDateKey).split('-').map(Number);
+      if (parts.length !== 3) return { text: dueDateKey, urgent: false };
+      const target = new Date(parts[0], parts[1] - 1, parts[2], hour, min, 0);
+      const diffMs = target.getTime() - Date.now();
+
+      if (diffMs <= 0) {
+        const overHours = Math.floor(Math.abs(diffMs) / 3600000);
+        if (overHours < 24) {
+          return { text: 'Due today!', urgent: true };
+        }
+        return { text: Math.floor(overHours / 24) + 'd overdue!', urgent: true };
+      }
+      const totalSec = Math.floor(diffMs / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (d > 0) return { text: d + 'd ' + h + 'h ' + m + 'm left', urgent: false };
+      return { text: h + 'h ' + m + 'm ' + s + 's left', urgent: true };
+    }
+
+    function startLiveCountdowns() {
+      if (COUNTDOWN_TIMER) clearInterval(COUNTDOWN_TIMER);
+      const tick = () => {
+        document.querySelectorAll('[data-countdown]').forEach((el) => {
+          const info = formatCountdown(el.dataset.countdown);
+          el.textContent = info.text;
+          if (info.urgent) {
+            el.classList.add('text-rose-500');
+            el.classList.remove('text-indigo-500', 'dark:text-indigo-400');
+          }
+        });
+      };
+      tick();
+      COUNTDOWN_TIMER = setInterval(tick, 1000);
+    }
+
+    function statusBadgeHtml(status) {
+      const map = {
+        Due: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300',
+        Active: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+        Mastered: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+        Paused: 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+        Missing: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+      };
+      return '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ' + (map[status] || map.Active) + '">' + escapeHtml(status) + '</span>';
+    }
+
+    function renderTopicActionsHtml(t) {
+      return (
+        '<div class="grid grid-cols-4 gap-1.5 pt-2">' +
+          '<button onclick="handleReview(\'' + escapeHtml(t.fileId) + '\', \'again\')" class="py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-300 transition">Again</button>' +
+          '<button onclick="handleReview(\'' + escapeHtml(t.fileId) + '\', \'hard\')" class="py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 transition">Hard</button>' +
+          '<button onclick="handleReview(\'' + escapeHtml(t.fileId) + '\', \'good\')" class="py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 transition">Good</button>' +
+          '<button onclick="handleReview(\'' + escapeHtml(t.fileId) + '\', \'easy\')" class="py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 transition">Easy</button>' +
+        '</div>'
+      );
+    }
+
+    function renderDueList() {
+      const container = document.getElementById('due-list');
+      const due = STATE.topics.filter((t) => t.isDue);
+      if (due.length === 0) {
+        container.innerHTML =
+          '<div class="py-8 text-center rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700">' +
+          '<p class="text-sm font-semibold text-emerald-600 dark:text-emerald-400">All caught up for today! 🎉</p>' +
+          '<p class="text-xs text-slate-500 mt-1">Rename any QR Google Doc and move it into Organized Notes to auto-schedule.</p>' +
+          '</div>';
+        return;
+      }
+      container.innerHTML = due
+        .map((t) => {
+          return (
+            '<div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<div class="flex items-center gap-1.5 flex-wrap">' +
+                    '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">' + escapeHtml(t.subject) + '</span>' +
+                    (t.pageTag ? '<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700">' + escapeHtml(t.pageTag) + '</span>' : '') +
+                    '<span class="text-[11px] text-slate-400">Rev #' + (t.step + 1) + '/' + STATE.totalSteps + '</span>' +
+                  '</div>' +
+                  '<h3 class="font-bold text-sm mt-1 truncate">' + escapeHtml(t.title) + '</h3>' +
+                  '<p class="text-[11px] text-slate-500 dark:text-slate-400" data-countdown="' + escapeHtml(t.nextDueDate) + '"></p>' +
+                '</div>' +
+                '<a href="' + escapeHtml(t.docUrl) + '" target="_blank" rel="noopener" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition">Open Doc ↗</a>' +
+              '</div>' +
+              renderTopicActionsHtml(t) +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function renderQuickWorkList() {
+      const container = document.getElementById('quick-work-list');
+      const pending = STATE.workTasks.filter((w) => w.status !== 'Completed').slice(0, 6);
+      if (pending.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 py-3 text-center">No pending tasks.</p>';
+        return;
+      }
+      container.innerHTML = pending
+        .map((w) => {
+          return (
+            '<div class="flex items-center gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">' +
+              '<input type="checkbox" onchange="handleToggleWork(\'' + escapeHtml(w.id) + '\')" class="rounded accent-indigo-500 cursor-pointer" />' +
+              '<span class="text-xs flex-1 truncate">' + escapeHtml(w.title) + '</span>' +
+              (w.priority === 'High' ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500 font-semibold">High</span>' : '') +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function renderLoadChart() {
+      const el = document.getElementById('load-chart');
+      const days = STATE.loadPreview || [];
+      const maxVal = Math.max(4, ...days.map((d) => Math.max(d.count, d.max)));
+      el.innerHTML = days
+        .map((d) => {
+          const pct = Math.max(6, Math.round((d.count / maxVal) * 100));
+          const over = d.count >= d.max && d.count > 0;
+          const color = d.count === 0 ? 'bg-slate-200 dark:bg-slate-800' : over ? 'bg-amber-500' : 'bg-indigo-500';
+          const shortDate = d.dateKey.slice(5);
+          return (
+            '<div class="flex flex-col items-center gap-1">' +
+              '<span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">' + d.count + '</span>' +
+              '<div class="w-full h-16 flex items-end justify-center">' +
+                '<div class="w-full max-w-[26px] rounded-t-md transition-all ' + color + '" style="height:' + pct + '%" title="' + d.dateKey + ': ' + d.count + ' revision(s)"></div>' +
+              '</div>' +
+              '<span class="text-[10px] text-slate-400">' + shortDate + '</span>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function populateSubjectFilter() {
+      const sel = document.getElementById('study-subject-filter');
+      const current = sel.value;
+      sel.innerHTML = '<option value="">All Subjects</option>' +
+        STATE.subjects.map((s) => '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>').join('');
+      sel.value = current;
+    }
+
+    function renderStudyList() {
+      const q = (document.getElementById('study-search').value || '').toLowerCase().trim();
+      const subj = document.getElementById('study-subject-filter').value;
+      const st = document.getElementById('study-status-filter').value;
+
+      const filtered = STATE.topics.filter((t) => {
+        if (subj && t.subject !== subj) return false;
+        if (st && t.status !== st) return false;
+        if (q) {
+          const hay = (t.title + ' ' + t.subject + ' ' + t.pageTag + ' ' + t.folderPath + ' ' + t.notes).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('study-count-pill').textContent = filtered.length + ' topic' + (filtered.length === 1 ? '' : 's');
+      const grid = document.getElementById('study-grid');
+
+      if (filtered.length === 0) {
+        grid.innerHTML =
+          '<div class="col-span-full py-12 text-center text-sm text-slate-500 dark:text-slate-400">' +
+          'No topics found. Place a titled Google Doc inside an Organized Notes folder and click Sync Now.' +
+          '</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((t) => {
+          const pct = Math.min(100, Math.round(((t.step + 1) / Math.max(1, STATE.totalSteps)) * 100));
+          return (
+            '<div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col justify-between gap-3">' +
+              '<div class="space-y-2">' +
+                '<div class="flex items-start justify-between gap-2">' +
+                  '<div class="flex items-center gap-1.5 flex-wrap">' +
+                    statusBadgeHtml(t.status) +
+                    '<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">' + escapeHtml(t.subject) + '</span>' +
+                    (t.pageTag ? '<span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300">' + escapeHtml(t.pageTag) + '</span>' : '') +
+                  '</div>' +
+                  '<button onclick="openEditModal(\'' + escapeHtml(t.fileId) + '\')" class="text-xs text-slate-400 hover:text-indigo-400 px-1.5 py-0.5" title="Edit">✎</button>' +
+                '</div>' +
+                '<h3 class="font-bold text-sm leading-snug">' + escapeHtml(t.title) + '</h3>' +
+                '<p class="text-[11px] text-slate-400 truncate" title="' + escapeHtml(t.folderPath) + '">📁 ' + escapeHtml(t.folderPath || t.subject) + '</p>' +
+                (t.notes ? '<p class="text-[11px] text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-2 rounded-lg">' + escapeHtml(t.notes) + '</p>' : '') +
+                '<div class="pt-1 space-y-1">' +
+                  '<div class="flex justify-between text-[11px]">' +
+                    '<span class="text-slate-500">Next (' + escapeHtml(t.nextDueDate) + ')</span>' +
+                    '<span class="font-bold text-indigo-500 dark:text-indigo-400" data-countdown="' + escapeHtml(t.nextDueDate) + '"></span>' +
+                  '</div>' +
+                  '<div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">' +
+                    '<div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500" style="width:' + pct + '%"></div>' +
+                  '</div>' +
+                  '<div class="flex justify-between text-[10px] text-slate-400">' +
+                    '<span>Step ' + (t.step + 1) + '/' + STATE.totalSteps + ' • Reviews: ' + t.totalReviews + '</span>' +
+                    '<span>Ease: ' + Number(t.easeFactor).toFixed(2) + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="space-y-1.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<a href="' + escapeHtml(t.docUrl) + '" target="_blank" rel="noopener" class="flex-1 text-center py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">Open Google Doc ↗</a>' +
+                '</div>' +
+                (t.status !== 'Paused' && t.status !== 'Missing' ? renderTopicActionsHtml(t) : '') +
+              '</div>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function setWorkFilter(f) {
+      WORK_FILTER = f;
+      document.querySelectorAll('.wf-btn').forEach((b) => {
+        const active = b.dataset.wf === f;
+        b.className = 'wf-btn px-3 py-1 rounded-lg text-xs font-semibold ' +
+          (active ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-800');
+      });
+      renderWorkList();
+    }
+
+    function renderWorkList() {
+      const el = document.getElementById('work-list');
+      const items = STATE.workTasks.filter((w) => {
+        if (WORK_FILTER === 'All') return true;
+        return w.status === WORK_FILTER;
+      });
+      if (items.length === 0) {
+        el.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">No tasks in this view.</p>';
+        return;
+      }
+      const pColor = {
+        High: 'bg-rose-500/15 text-rose-500',
+        Medium: 'bg-amber-500/15 text-amber-600 dark:text-amber-300',
+        Low: 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300',
+      };
+      el.innerHTML = items
+        .map((w) => {
+          const done = w.status === 'Completed';
+          return (
+            '<div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800">' +
+              '<input type="checkbox" ' + (done ? 'checked' : '') + ' onchange="handleToggleWork(\'' + escapeHtml(w.id) + '\')" class="w-4 h-4 rounded accent-indigo-500 cursor-pointer" />' +
+              '<div class="flex-1 min-w-0">' +
+                '<p class="text-sm font-medium ' + (done ? 'line-through text-slate-400' : '') + '">' + escapeHtml(w.title) + '</p>' +
+                '<div class="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">' +
+                  '<span>' + escapeHtml(w.category) + '</span>' +
+                  (w.dueDate ? '<span>• Due: ' + escapeHtml(w.dueDate) + '</span>' : '') +
+                '</div>' +
+              '</div>' +
+              '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ' + (pColor[w.priority] || pColor.Medium) + '">' + escapeHtml(w.priority) + '</span>' +
+              '<button onclick="handleDeleteWork(\'' + escapeHtml(w.id) + '\')" class="text-xs text-slate-400 hover:text-rose-500 px-1.5" title="Delete">✕</button>' +
+            '</div>'
+          );
+        })
+        .join('');
+    }
+
+    function renderSettings() {
+      const s = STATE.settings || {};
+      const form = document.querySelector('#tab-settings form');
+      if (!form) return;
+      ['ROOT_FOLDER_ID', 'ORGANIZED_FOLDER_NAMES', 'SEMESTER_END_DATE', 'INTERVALS_DAYS', 'DAILY_MAX_REVISIONS', 'SYNC_INTERVAL_MINUTES', 'DEFAULT_STUDY_HOUR', 'EVENT_DURATION_MINUTES', 'REMINDER_MINUTES'].forEach((k) => {
+        if (form.elements[k] && s[k] !== undefined) form.elements[k].value = s[k];
+      });
+      ['SYNC_GOOGLE_TASKS', 'SYNC_CALENDAR_EVENTS', 'SCAN_NESTED_SUBFOLDERS', 'DRY_RUN'].forEach((k) => {
+        if (form.elements[k]) form.elements[k].checked = String(s[k]).toLowerCase() === 'true';
+      });
+    }
+
+    function renderHealth() {
+      const h = STATE.health || {};
+      const item = (label, ok, extra) => (
+        '<div class="p-3 rounded-xl border ' + (ok ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-rose-500/30 bg-rose-500/10') + '">' +
+          '<div class="font-semibold flex items-center gap-1.5">' + (ok ? '✅' : '⚠️') + ' ' + escapeHtml(label) + '</div>' +
+          '<div class="text-[11px] opacity-80 mt-0.5 truncate">' + escapeHtml(extra || (ok ? 'Active' : 'Setup required')) + '</div>' +
+        '</div>'
+      );
+      document.getElementById('health-grid').innerHTML =
+        item('Google Sheet DB', h.spreadsheetOk, h.spreadsheetOk ? 'Connected' : 'Not found') +
+        item('Root Drive Folder', h.rootFolderConfigured, h.rootFolderId || 'Add folder ID') +
+        item('Google Tasks & Cal', h.taskListOk && h.calendarOk, (h.taskListOk ? 'Tasks OK' : 'No Tasks') + ' / ' + (h.calendarOk ? 'Cal OK' : 'No Cal')) +
+        item('Auto Trigger', h.triggerInstalled, h.triggerInstalled ? 'Every ' + h.syncIntervalMinutes + ' min' : 'Disabled');
+    }
+
+    function renderSyncLogs() {
+      const tbody = document.getElementById('sync-logs-body');
+      const logs = STATE.recentSyncs || [];
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">No sync logs yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = logs
+        .map((l) => {
+          const stClass = l.status === 'OK' ? 'text-emerald-500' : l.status === 'Error' ? 'text-rose-500' : 'text-amber-500';
+          return (
+            '<tr>' +
+              '<td class="py-2 pr-3 whitespace-nowrap">' + (l.timestamp ? new Date(l.timestamp).toLocaleString('en-US') : '') + '</td>' +
+              '<td class="py-2 pr-3">' + escapeHtml(l.mode) + '</td>' +
+              '<td class="py-2 pr-3 font-semibold ' + stClass + '">' + escapeHtml(l.status) + '</td>' +
+              '<td class="py-2 pr-3">' + escapeHtml(l.newTopics) + '</td>' +
+              '<td class="py-2 pr-3">' + escapeHtml(l.completedTasks) + '</td>' +
+              '<td class="py-2 text-slate-500 dark:text-slate-400 max-w-xs truncate" title="' + escapeHtml(l.details) + '">' + escapeHtml(l.details) + '</td>' +
+            '</tr>'
+          );
+        })
+        .join('');
+    }
+
+    /* ==================== Actions ==================== */
+
+    function triggerManualSync() {
+      const icon = document.getElementById('sync-icon');
+      icon.classList.add('animate-spin-fast');
+      google.script.run
+        .withSuccessHandler((res) => {
+          icon.classList.remove('animate-spin-fast');
+          if (res.ok) showToast(res.summary || 'Sync complete!');
+          else showToast(res.message || 'Sync failed', true);
+          loadDashboard();
+        })
+        .withFailureHandler((err) => {
+          icon.classList.remove('animate-spin-fast');
+          showToast(err.message || 'Error', true);
+        })
+        .manualSyncNow();
+    }
+
+    function handleReview(fileId, rating) {
+      showToast('Saving review...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          showToast('✅ Next revision: ' + res.nextDueDate + ' (in ' + res.intervalDays + ' day' + (res.intervalDays === 1 ? '' : 's') + ')');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .reviewTopic(fileId, rating);
+    }
+
+    function handleQuickWorkSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('quick-work-input');
+      const title = input.value.trim();
+      if (!title) return;
+      input.value = '';
+      google.script.run
+        .withSuccessHandler(() => {
+          showToast('Task added');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .addWorkTask({ title, category: 'Study', priority: 'Medium', dueDate: '' });
+    }
+
+    function handleWorkSubmit(e) {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('work-title').value.trim(),
+        category: document.getElementById('work-category').value,
+        priority: document.getElementById('work-priority').value,
+        dueDate: document.getElementById('work-due').value,
+      };
+      if (!payload.title) return;
+      google.script.run
+        .withSuccessHandler(() => {
+          document.getElementById('work-title').value = '';
+          document.getElementById('work-due').value = '';
+          showToast('Task added');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .addWorkTask(payload);
+    }
+
+    function handleToggleWork(id) {
+      google.script.run
+        .withSuccessHandler(() => loadDashboard())
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .toggleWorkTask(id);
+    }
+
+    function handleDeleteWork(id) {
+      google.script.run
+        .withSuccessHandler(() => {
+          showToast('Task deleted');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .deleteWorkTask(id);
+    }
+
+    function openEditModal(fileId) {
+      const t = STATE.topics.find((x) => x.fileId === fileId);
+      if (!t) return;
+      document.getElementById('edit-fileId').value = t.fileId;
+      document.getElementById('edit-title-label').textContent = t.title;
+      document.getElementById('edit-subject').value = t.subject;
+      document.getElementById('edit-pageTag').value = t.pageTag;
+      document.getElementById('edit-nextDueDate').value = t.nextDueDate;
+      document.getElementById('edit-status').value = t.status === 'Paused' ? 'Paused' : 'Active';
+      document.getElementById('edit-notes').value = t.notes || '';
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    function handleEditTopicSave(e) {
+      e.preventDefault();
+      const fileId = document.getElementById('edit-fileId').value;
+      const patch = {
+        subject: document.getElementById('edit-subject').value.trim(),
+        pageTag: document.getElementById('edit-pageTag').value.trim(),
+        nextDueDate: document.getElementById('edit-nextDueDate').value,
+        status: document.getElementById('edit-status').value,
+        notes: document.getElementById('edit-notes').value.trim(),
+      };
+      google.script.run
+        .withSuccessHandler(() => {
+          closeEditModal();
+          showToast('Topic updated (synced to Tasks & Calendar)');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .updateTopicMeta(fileId, patch);
+    }
+
+    function handleDeleteTopic() {
+      const fileId = document.getElementById('edit-fileId').value;
+      if (!confirm('Remove this topic from tracking? (Your Google Doc will NOT be deleted — only its pending Task & Calendar event.)')) return;
+      google.script.run
+        .withSuccessHandler(() => {
+          closeEditModal();
+          showToast('Removed from tracker');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .deleteTopic(fileId);
+    }
+
+    function handleSaveSettings(e) {
+      e.preventDefault();
+      const form = e.target;
+      const map = {};
+      ['ROOT_FOLDER_ID', 'ORGANIZED_FOLDER_NAMES', 'SEMESTER_END_DATE', 'INTERVALS_DAYS', 'DAILY_MAX_REVISIONS', 'SYNC_INTERVAL_MINUTES', 'DEFAULT_STUDY_HOUR', 'EVENT_DURATION_MINUTES', 'REMINDER_MINUTES'].forEach((k) => {
+        if (form.elements[k]) map[k] = form.elements[k].value;
+      });
+      ['SYNC_GOOGLE_TASKS', 'SYNC_CALENDAR_EVENTS', 'SCAN_NESTED_SUBFOLDERS', 'DRY_RUN'].forEach((k) => {
+        if (form.elements[k]) map[k] = form.elements[k].checked ? 'true' : 'false';
+      });
+      google.script.run
+        .withSuccessHandler(() => {
+          showToast('Settings saved!');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .saveSettings(map);
+    }
+
+    function runInitFromUi() {
+      showToast('Initializing DB, Tasks & Calendar...');
+      google.script.run
+        .withSuccessHandler(() => {
+          showToast('✅ Initialization complete!');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .initializeFromUi();
+    }
+
+    function runDryTest() {
+      showToast('Running Dry Run...');
+      google.script.run
+        .withSuccessHandler((res) => {
+          const pre = document.getElementById('dry-run-output');
+          pre.classList.remove('hidden');
+          pre.textContent = JSON.stringify(res, null, 2);
+          showToast(res.ok ? 'Dry Run complete — see preview below' : res.message, !res.ok);
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .runDrySyncFromUi();
+    }
+
+    function installTriggerFromUi() {
+      google.script.run
+        .withSuccessHandler((res) => {
+          showToast('✅ Auto Trigger enabled (every ' + res.intervalMinutes + ' min)');
+          loadDashboard();
+        })
+        .withFailureHandler((err) => showToast(err.message || 'Error', true))
+        .installTriggersFromUi();
+    }
+
+    // Boot
+    loadDashboard();
+  </script>
+</body>
+</html>

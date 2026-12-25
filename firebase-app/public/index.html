@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <title>Study &amp; Work Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=38" />
+  <link rel="shortcut icon" type="image/svg+xml" href="/icon.svg?v=38" />
+  <link rel="apple-touch-icon" href="/icon.svg?v=38" />
+  <link rel="manifest" href="/manifest.json?v=38" />
+  <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
+  <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
+  <link rel="dns-prefetch" href="https://tasks.googleapis.com" />
+  <link rel="dns-prefetch" href="https://www.googleapis.com" />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="modulepreload" href="/firebase-config.js" />
+  <link rel="modulepreload" href="/app.js?v=38" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=38" />
+</head>
+<body>
+
+  <!-- Sign-in Screen -->
+  <div id="auth-view" class="auth-screen hidden">
+    <div class="auth-card">
+      <img src="/icon.svg?v=33" alt="Study &amp; Work Tracker" class="logo-img" />
+      <h1>Study &amp; Work Tracker</h1>
+      <p class="muted">Paste any Google Doc link, track revisions, and sync effortlessly across devices.</p>
+
+      <form id="email-auth-form" class="email-auth-form">
+        <input id="auth-email" type="email" placeholder="Email address" autocomplete="email" required />
+        <input id="auth-password" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password" minlength="6" required />
+        <div class="auth-btn-row">
+          <button type="submit" id="email-signin-btn" class="btn btn-primary">Sign In</button>
+          <button type="button" id="email-signup-btn" class="btn btn-ghost">Create Account</button>
+        </div>
+        <button type="button" id="forgot-password-btn" class="link-btn">Forgot password?</button>
+      </form>
+
+      <div class="divider"><span>or</span></div>
+
+      <button id="google-signin-btn" class="btn btn-ghost btn-full btn-google">
+        <svg class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+      <p id="auth-error" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <!-- Firebase Config Missing -->
+  <div id="config-view" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="logo-box icon-surface" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </div>
+      <h1>Setup Needed</h1>
+      <p class="muted">Add your Firebase config inside <code>public/firebase-config.js</code> and redeploy.</p>
+    </div>
+  </div>
+
+  <!-- Separate Reset Password Page -->
+  <div id="reset-view" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="logo-box icon-surface" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+        </svg>
+      </div>
+      <h1>Reset Password</h1>
+
+      <!-- Step 1: Enter email to receive 6-digit OTP (no link!) -->
+      <form id="reset-email-form" class="email-auth-form">
+        <p class="muted">Enter your email address and we'll send a 6-digit verification code to your inbox.</p>
+        <input id="reset-email-input" type="email" placeholder="Email address" autocomplete="email" required />
+        <button type="submit" id="reset-send-btn" class="btn btn-primary btn-full btn-compact">Send OTP Code</button>
+      </form>
+
+      <!-- Step 2: 6 separate OTP digit boxes -->
+      <form id="reset-otp-form" class="email-auth-form hidden">
+        <p id="reset-otp-msg" class="muted">Enter the 6-digit code sent to your email.</p>
+        <div class="otp-row" role="group" aria-label="6-digit verification code">
+          <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="one-time-code" aria-label="Digit 1" />
+          <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Digit 2" />
+          <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Digit 3" />
+          <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Digit 4" />
+          <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Digit 5" />
+          <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Digit 6" />
+        </div>
+        <button type="submit" id="reset-verify-btn" class="btn btn-primary btn-full btn-compact">Verify Code</button>
+        <button type="button" id="reset-resend-btn" class="link-btn">Resend OTP</button>
+      </form>
+
+      <!-- Step 3: Separate New Password + Confirm Password page -->
+      <form id="reset-confirm-form" class="email-auth-form hidden">
+        <p id="reset-step3-msg" class="muted">Code verified! Now create a new password.</p>
+        <input id="reset-new-pw" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password" minlength="6" required />
+        <input id="reset-confirm-pw" type="password" placeholder="Confirm new password" autocomplete="new-password" minlength="6" required />
+        <button type="submit" id="reset-confirm-btn" class="btn btn-primary btn-full btn-compact">Change Password</button>
+      </form>
+
+      <!-- Step 4: Success Confirmation -->
+      <div id="reset-done-box" class="email-auth-form hidden">
+        <div class="success-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <p class="muted" id="reset-done-msg">Your password has been updated. You can now sign in with your new password.</p>
+        <button type="button" id="reset-done-signin-btn" class="btn btn-primary btn-full btn-compact">Back to Sign In</button>
+      </div>
+
+      <p id="reset-error" class="error-text hidden"></p>
+      <button type="button" id="reset-back-btn" class="link-btn" style="margin-top:10px;">← Back to Sign In</button>
+    </div>
+  </div>
+
+  <!-- Email Verification Screen -->
+  <div id="verify-view" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="logo-box icon-surface" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="4" width="20" height="16" rx="2"/>
+          <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+        </svg>
+      </div>
+      <h1>Verify Your Email</h1>
+      <p id="verify-msg" class="muted">We sent a verification link to your email. Open it (check Spam too), then tap below.</p>
+      <button id="verify-check-btn" type="button" class="btn btn-primary btn-full">I've Verified — Continue</button>
+      <button id="verify-resend-btn" type="button" class="btn btn-ghost btn-full btn-compact">Resend Verification Email</button>
+      <button id="verify-signout-btn" type="button" class="link-btn" style="margin-top:12px;">Switch Account</button>
+      <p id="verify-error" class="error-text hidden"></p>
+    </div>
+  </div>
+
+  <!-- Access Denied -->
+  <div id="denied-view" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="logo-box icon-surface" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h1>Access Denied</h1>
+      <p id="denied-msg" class="muted">This Gmail account is not allowed.</p>
+      <button id="denied-signout-btn" class="btn btn-ghost btn-full">Switch Account</button>
+    </div>
+  </div>
+
+  <!-- Main Minimal App -->
+  <div id="app-view" class="app-shell hidden">
+    <header class="topbar">
+      <div class="brand">
+        <img src="/icon.svg?v=33" alt="Study &amp; Work Tracker" class="brand-logo" />
+        <span class="brand-title">Study &amp; Work</span>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="semester-badge" class="pill">— left</span>
+        <button id="google-connect-btn" class="pill pill-btn hidden" title="Connect Google Tasks &amp; Calendar">Connect Google</button>
+
+        <div class="menu-wrap">
+          <button id="menu-btn" class="icon-btn" type="button" title="Menu" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="5" r="1.8"/>
+              <circle cx="12" cy="12" r="1.8"/>
+              <circle cx="12" cy="19" r="1.8"/>
+            </svg>
+          </button>
+
+          <div id="header-menu" class="dropdown-menu hidden" role="menu">
+            <button id="sync-btn" class="menu-item" type="button" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/>
+                <path d="M21 3v5h-5"/>
+              </svg>
+              <span>Sync now</span>
+            </button>
+            <button id="theme-btn" class="menu-item" type="button" role="menuitem"></button>
+            <button id="settings-btn" class="menu-item" type="button" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+              <span>Settings</span>
+            </button>
+            <div class="menu-sep" role="separator"></div>
+            <button id="signout-btn" class="menu-item danger" type="button" role="menuitem">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              <span>Sign out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Add Google Doc Form -->
+      <form id="add-form" class="add-card">
+        <div class="add-row">
+          <input
+            id="doc-url-input"
+            type="url"
+            placeholder="Paste Google Doc link…"
+            autocomplete="off"
+            required
+          />
+          <button type="submit" id="add-btn" class="btn btn-primary">Add</button>
+        </div>
+        <div class="add-row secondary">
+          <input
+            id="doc-title-input"
+            type="text"
+            placeholder="Title (auto-fills from link, or type here)"
+            autocomplete="off"
+          />
+          <span id="fetch-status" class="fetch-status"></span>
+        </div>
+      </form>
+
+      <!-- Active Tasks / Revisions -->
+      <section class="section">
+        <div class="section-head">
+          <h2>Tasks <span id="active-count" class="count-chip">0</span></h2>
+        </div>
+
+        <div id="active-list" class="task-list"></div>
+
+        <div id="empty-state" class="empty-state hidden">
+          Paste a Google Doc link above to add your first revision task.
+        </div>
+      </section>
+
+      <!-- Completed Tasks (uncheck to Undo & delete next revision!) -->
+      <section id="completed-section" class="section hidden">
+        <div class="section-head">
+          <h2>Completed <span id="completed-count" class="count-chip">0</span></h2>
+          <div class="section-actions">
+            <span class="tiny-hint">Uncheck to undo</span>
+            <button id="clear-completed-btn" type="button" class="mini-btn text-btn del">Clear all</button>
+          </div>
+        </div>
+
+        <div id="completed-list" class="task-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Minimal Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Settings</h3>
+        <button id="close-settings-btn" class="icon-btn" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <form id="settings-form" class="settings-form">
+        <label>
+          <span>Semester End Date</span>
+          <input id="set-semester" type="date" required />
+        </label>
+        <label>
+          <span>Revision Intervals (days, comma-separated)</span>
+          <input id="set-intervals" type="text" placeholder="1,3,7,15,30,60,120" required />
+        </label>
+        <label>
+          <span>Allowed Gmail Accounts (comma-separated)</span>
+          <input id="set-emails" type="text" placeholder="you@gmail.com, other@gmail.com" />
+        </label>
+        <div class="modal-foot">
+          <button type="button" id="cancel-settings-btn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Instant Toast -->
+  <div id="toast" class="toast hidden" role="status">
+    <span id="toast-msg"></span>
+    <div id="toast-actions" class="toast-actions"></div>
+  </div>
+
+  <script type="module" src="/app.js?v=38"></script>
+</body>
+</html>

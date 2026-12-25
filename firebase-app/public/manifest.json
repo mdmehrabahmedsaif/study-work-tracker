@@ -1,0 +1,17 @@
+{
+  "name": "Study & Work Tracker",
+  "short_name": "Study & Work",
+  "description": "Minimal instant spaced repetition tracker for Cornell QR Google Docs.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090e1a",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/icon.svg?v=33",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

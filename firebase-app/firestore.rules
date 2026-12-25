@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthed() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function userEmail() {
+      return isAuthed() ? request.auth.token.email.lower() : '';
+    }
+
+    function cfg() {
+      return get(/databases/$(database)/documents/config/app).data;
+    }
+
+    function isOwner() {
+      return isAuthed()
+        && exists(/databases/$(database)/documents/config/app)
+        && userEmail() == cfg().ownerEmail.lower();
+    }
+
+    function isAllowedUser() {
+      return isAuthed()
+        && (
+          !exists(/databases/$(database)/documents/config/app)
+          || userEmail() in cfg().allowedEmails
+          || userEmail() == cfg().ownerEmail.lower()
+        );
+    }
+
+    function isValidRevision(d) {
+      return d.title is string && d.title.size() >= 1 && d.title.size() <= 300
+        && d.docUrl is string && d.docUrl.size() >= 1 && d.docUrl.size() <= 2048
+        && d.docUrl.matches('^https?://.+')
+        && d.step is int && d.step >= 0 && d.step <= 500
+        && d.done is bool
+        && d.dueDate is string && d.dueDate.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    match /config/{docId} {
+      allow read: if docId == 'app' && isAuthed() && (
+        !exists(/databases/$(database)/documents/config/app)
+        || userEmail() in resource.data.allowedEmails
+        || userEmail() == resource.data.ownerEmail.lower()
+      );
+      allow create: if docId == 'app'
+        && isAuthed()
+        && !exists(/databases/$(database)/documents/config/app)
+        && request.resource.data.ownerEmail.lower() == userEmail();
+      // Only the owner can change ownerEmail or allowedEmails; secondary allowed users
+      // can only update sync metadata (e.g. their own googleTaskLists / googleCalendars).
+      allow update: if docId == 'app' && isAllowedUser() && (
+        (
+          isOwner()
+          && request.resource.data.ownerEmail.lower() == resource.data.ownerEmail.lower()
+          && request.resource.data.allowedEmails is list
+          && request.resource.data.allowedEmails.size() <= 50
+        )
+        || (
+          request.resource.data.ownerEmail == resource.data.ownerEmail
+          && request.resource.data.allowedEmails == resource.data.allowedEmails
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /revisions/{revId} {
+      allow read: if isAllowedUser();
+      allow create, update: if isAllowedUser()
+        && revId.size() <= 200
+        && isValidRevision(request.resource.data);
+      allow delete: if isAllowedUser();
+    }
+
+    match /deletions/{delId} {
+      allow read: if isAllowedUser();
+      allow create, update: if isAllowedUser()
+        && delId.size() <= 200
+        && request.resource.data.deletedAt is int;
+      allow delete: if isAllowedUser();
+    }
+
+    // Deny everything else explicitly
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
